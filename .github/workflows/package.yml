@@ -1,9 +1,13 @@
 name: package
 
 on:
+  # Never pull_request_target: that would give fork PRs access to secrets.
   pull_request:
   push:
     branches: [main]
+  schedule:
+    # Catches up if the AUR was down when a bump merged.
+    - cron: "23 5 * * *"
   workflow_dispatch:
 
 permissions:
@@ -24,12 +28,26 @@ jobs:
 
       - name: Build and test in a clean Arch container
         run: |
-          mkdir -p "$RUNNER_TEMP/out"
-          docker run --rm -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/out:/out" \
+          docker run --rm -v "$PWD:/repo:ro" \
             docker.io/library/archlinux:base-devel /repo/ci/build.sh
 
+  # A separate job, so upstream's binary never runs on the machine with the key.
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # This environment only accepts deployments from main.
+    environment: aur
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Generate .SRCINFO
+        run: ci/srcinfo.sh > "$RUNNER_TEMP/SRCINFO"
+
       - name: Publish to the AUR
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
-        run: ci/publish.sh "$RUNNER_TEMP/out/.SRCINFO"
+        run: ci/publish.sh "$RUNNER_TEMP/SRCINFO"

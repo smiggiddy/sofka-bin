@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs as root in a disposable archlinux:base-devel container, with the repo
-# mounted read-only at /repo and an output directory at /out.
+# mounted read-only at /repo. It runs upstream's binary, so it must never share
+# a job with the AUR key.
 set -euo pipefail
 
 pacman -Syu --noconfirm --needed namcap
@@ -24,5 +25,3 @@ pkgver=$(sed -n 's/^\tpkgver = //p' .SRCINFO)
 reported=$(sofka --version)
 echo "sofka --version: ${reported}"
 grep -qwF -- "${pkgver}" <<<"${reported}"
-
-cp .SRCINFO /out/.SRCINFO
