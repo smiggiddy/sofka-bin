@@ -1,0 +1,35 @@
+name: package
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and test in a clean Arch container
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          docker run --rm -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/out:/out" \
+            docker.io/library/archlinux:base-devel /repo/ci/build.sh
+
+      - name: Publish to the AUR
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: ci/publish.sh "$RUNNER_TEMP/out/.SRCINFO"

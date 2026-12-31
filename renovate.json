@@ -1,0 +1,33 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "pkgver, resetting pkgrel to 1",
+      "managerFilePatterns": ["/^PKGBUILD$/"],
+      "matchStrings": ["pkgver=(?<currentValue>[\\d.]+)\\npkgrel=\\d+"],
+      "depNameTemplate": "nklmilojevic/sofka",
+      "datasourceTemplate": "github-release-attachments",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "autoReplaceStringTemplate": "pkgver={{{newValue}}}\npkgrel=1"
+    },
+    {
+      "customType": "regex",
+      "description": "Per-architecture hashes, read from the upstream release",
+      "managerFilePatterns": ["/^PKGBUILD$/"],
+      "matchStrings": ["sha256sums_\\w+=\\('(?<currentDigest>[a-f0-9]{64})'\\) # (?<currentValue>v[\\d.]+)"],
+      "depNameTemplate": "nklmilojevic/sofka",
+      "datasourceTemplate": "github-release-attachments"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": ["nklmilojevic/sofka"],
+      "groupName": "sofka",
+      "separateMajorMinor": false,
+      "automerge": true,
+      "platformAutomerge": false
+    }
+  ]
+}
